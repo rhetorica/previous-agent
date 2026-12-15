@@ -2,6 +2,8 @@
 
 This is a kit for setting up a Previous installation with OPENSTEP 4.2, configured for control by an AI agent. The configuration file is oriented around mouse and keyboard usage, and optimized for visual fidelity. However, robust facilities also exist for pure terminal access over Telnet or serial emulation.
 
+For bare-metal work there is also a serial mode (`agent/SERIAL.md`): a second config with no screen, color or sound that boots to a root shell on the serial console in about 16 seconds, plus `agent/serialctl.py` to run commands, copy files and shut down cleanly over that line.
+
 | Item   | Content |
 |--------|---------|
 | upstream/SDL.7z | required for the emulator |
