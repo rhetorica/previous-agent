@@ -11,8 +11,8 @@ diff -ruN a/src/CMakeLists.txt b/src/CMakeLists.txt
  	options.c paths.c printer.c queue.c ramdac.c reset.c rom.c rs.c rtcnvram.c scandir.c 
 diff -ruN a/src/agent.c b/src/agent.c
 --- a/src/agent.c	1970-01-01 00:00:00.000000000 +0000
-+++ b/src/agent.c	2026-12-13 18:08:42.828070792 +0000
-@@ -0,0 +1,374 @@
++++ b/src/agent.c	2026-12-15 04:10:19.996160818 +0000
+@@ -0,0 +1,376 @@
 +/*
 +  Previous - agent.c  (sidestep capture patch)
 +
@@ -31,7 +31,7 @@ diff -ruN a/src/agent.c b/src/agent.c
 +  emulated time), so input and grabs are synchronous with the guest.  Times
 +  are emulated microseconds (Timing_GetTime); run with realtime off.
 +
-+  Commands (one per line, '#' starts a comment):
++  Commands (one per line; a line starting with '#' is a comment):
 +    move DX DY          relative mouse motion, sent in chunks (see chunk)
 +    home                slam the pointer into the top-left corner
 +    moveto X Y          home, settle 100 ms, then move 1:1 to (X, Y)
@@ -240,8 +240,10 @@ diff -ruN a/src/agent.c b/src/agent.c
 +	char *save = NULL, *p;
 +	char copy[LINE_MAX_LEN];
 +
-+	p = strchr(line, '#');
-+	if (p) *p = 0;
++	/* '#' starts a comment only at the start of a line, so that
++	 * "type #include <stdio.h>" types the '#' */
++	for (p = line; *p == ' ' || *p == '\t'; p++) ;
++	if (*p == '#') return;
 +	strncpy(copy, line, sizeof(copy) - 1);
 +	copy[sizeof(copy) - 1] = 0;
 +	for (p = strtok_r(copy, " \t\r\n", &save); p && n < 16; p = strtok_r(NULL, " \t\r\n", &save)) {
