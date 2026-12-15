@@ -31,6 +31,7 @@ Keys and mouse buttons go through the same `Keymap_KeyDown/KeyUp/MouseDown/Mouse
 | `agentctl.py` | sends a batch of agent commands and waits until the emulator has run them |
 | `guestsh.py` | runs shell commands in the guest over Telnet (`me`/`password`, optional `--su`) and prints their output |
 | `ftpget.py` | fetches a file from the guest over FTP (active mode, see below) |
+| `previous.cfg.serial`, `serialctl.py`, `serial-selftest.sh` | serial mode: no screen, root shell on serial port A, boots in ~16 s. Needs no patch. See [SERIAL.md](SERIAL.md) |
 
 ## Build (Linux, no display)
 
