@@ -1,0 +1,99 @@
+# Previous config for serial-only, maximum-speed runs (see SERIAL.md).
+# serialctl.py fills in ROMDIR and DISK.dd and adds --altcons on.
+#
+# - Non-Turbo NeXTstation, 68040, no NeXTdimension, no DSP, no sound, mono.
+#   Turbo machines hang during the kernel's device probe when the console is
+#   on the serial port (OPENSTEP 4.2, Previous r1889), so this is not a Turbo.
+#   A NeXTstation tops out at 32 MB; a Cube (nMachineType = 1, bNBIC = TRUE)
+#   takes 64 MB but boots about 4 s slower.
+# - Variable-speed ("realtime") mode: the CPU runs as fast as the host allows
+#   and the guest clock follows the host clock. About 2.5x faster than
+#   cycle-counted mode for compiling.
+# - nCpuFreq 100: in variable-speed mode this is only the base clock the
+#   emulator uses to schedule timers, and 100-150 measured fastest
+#   (boot 16 s vs 23 s at 25 MHz; 500 and up get much slower).
+# - Console on serial port A (bSerialConsole), no power-on tests, so nothing
+#   is ever drawn and the ROM boots straight into single-user mode.
+
+[Log]
+nTextLogLevel = 2
+nAlertDlgLogLevel = 1
+bConfirmQuit = FALSE
+bConsoleWindow = FALSE
+
+[ConfigDialog]
+bShowConfigDialogAtStartup = FALSE
+
+[Screen]
+nMode = 0
+nSingleModeSlot = 0
+bShowStatusbar = FALSE
+bShowTitlebar = FALSE
+
+[Sound]
+bEnableSound = FALSE
+bEnableMicrophone = FALSE
+
+[Memory]
+nMemoryBankSize0 = 16
+nMemoryBankSize1 = 16
+nMemoryBankSize2 = 16
+nMemoryBankSize3 = 16
+nMemorySpeed = 3
+
+[Boot]
+nBootDevice = 1
+bEnableDRAMTest = FALSE
+bEnablePot = FALSE
+bEnableSoundTest = FALSE
+bEnableSCSITest = FALSE
+bLoopPot = FALSE
+bVerbose = FALSE
+bExtendedPot = FALSE
+bVisible = FALSE
+bSerialConsole = TRUE
+
+[HardDisk]
+szImageName0 = DISK.dd
+nDeviceType0 = 1
+bDiskInserted0 = TRUE
+bWriteProtected0 = FALSE
+
+[Ethernet]
+bEthernetConnected = TRUE
+bTwistedPair = FALSE
+nHostInterface = 0
+bNetworkTime = TRUE
+
+[Printer]
+bPrinterConnected = FALSE
+
+[ROM]
+szRom030FileName = ROMDIR/Rev_1.0_v41.BIN
+szRom040FileName = ROMDIR/Rev_2.5_v66.BIN
+szRomTurboFileName = ROMDIR/Rev_3.3_v74.BIN
+
+[System]
+nMachineType = 2
+bColor = FALSE
+bTurbo = FALSE
+bNBIC = FALSE
+bADB = FALSE
+nCpuLevel = 4
+nCpuFreq = 100
+bCompatibleCpu = FALSE
+bRealtime = TRUE
+nDSPType = 0
+bDSPMemoryExpansion = FALSE
+n_FPUType = 68040
+bCompatibleFPU = FALSE
+bMMU = TRUE
+
+[Dimension]
+nConsoleSlot = 0
+bEnabled0 = FALSE
+bEnabled1 = FALSE
+bEnabled2 = FALSE
+
+[Tablet]
+nTabletType = 0

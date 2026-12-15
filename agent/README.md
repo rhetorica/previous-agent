@@ -28,6 +28,7 @@ Keys and mouse buttons go through the same `Keymap_KeyDown/KeyUp/MouseDown/Mouse
 | `previous.cfg.example` | Cube 040 Turbo + NeXTdimension booting from SCSI disk 0 (replace `ROMDIR`, `DISK.dd`); the ND has no command-line option yet, so a config file is still needed |
 | `start.sh` | starts Previous headless, with a control FIFO |
 | `agentctl.py` | sends a batch of agent commands and waits until the emulator has run them |
+| `previous.cfg.serial`, `serialctl.py`, `serial-selftest.sh` | serial mode: no screen, root shell on serial port A, boots in ~16 s. Needs no patch. See [SERIAL.md](SERIAL.md) |
 
 ## Build (Linux, no display)
 
