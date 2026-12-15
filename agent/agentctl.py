@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Drive a headless Previous through its control FIFO.
 
-    python3 agentctl.py RUNDIR 'moveto 30 31' 'click' 'wait 500' 'grab /tmp/a.png'
+    python3 agentctl.py [--timeout SECONDS] RUNDIR 'moveto 30 31' 'click' 'wait 500' 'grab /tmp/a.png'
 
-Expects Previous to have been started by start.sh (control FIFO at
+--timeout is wall-clock seconds for the whole batch (default 300); a batch that
+waits for a boot needs more. Expects Previous to have been started by start.sh (control FIFO at
 RUNDIR/control, stdout in RUNDIR/out.log). Sends each command as
 "previous-agent <command>", adds an echo marker, and waits until the
 emulator has run them all. Prints the replies for this batch. Import and call
@@ -49,5 +50,10 @@ def send(rundir, cmds, timeout=300):
 
 
 if __name__ == '__main__':
-    for line in send(sys.argv[1], sys.argv[2:]):
+    args = sys.argv[1:]
+    timeout = 300
+    if args and args[0] == '--timeout':
+        timeout = float(args[1])
+        args = args[2:]
+    for line in send(args[0], args[1:], timeout=timeout):
         print(line)

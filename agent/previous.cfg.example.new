@@ -52,5 +52,9 @@ szRomFileName0 = ROMDIR/ND_step1_v43.BIN
 [Tablet]
 nTabletType = 1
 
+[Ethernet]
+bEthernetConnected = TRUE
+nHostInterface = 0
+
 [Boot]
 nBootDevice = 1

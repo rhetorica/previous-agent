@@ -25,11 +25,16 @@ Keys and mouse buttons go through the same `Keymap_KeyDown/KeyUp/MouseDown/Mouse
 | File | What it is |
 | --- | --- |
 | `previous-r1889-agent.patch` | the patch |
-| `previous.cfg.example` | Cube 040 Turbo + NeXTdimension booting from SCSI disk 0 (replace `ROMDIR`, `DISK.dd`); the ND has no command-line option yet, so a config file is still needed |
+| `previous.cfg.example.new` | the config to start from: Cube 040 Turbo + NeXTdimension booting from SCSI disk 0, tablet type set, Ethernet (SLiRP) on. Replace `ROMDIR` with the `src` directory of the Previous tree (the ROMs ship there) and `DISK.dd` with the disk image. The ND has no command-line option yet, so a config file is still needed |
+| `previous.cfg.example.old`, `.real` | older config and a full GUI-saved config, for reference only |
 | `start.sh` | starts Previous headless, with a control FIFO |
 | `agentctl.py` | sends a batch of agent commands and waits until the emulator has run them |
+| `guestsh.py` | runs shell commands in the guest over Telnet (`me`/`password`, optional `--su`) and prints their output |
+| `ftpget.py` | fetches a file from the guest over FTP (active mode, see below) |
 
 ## Build (Linux, no display)
+
+Run from `upstream/`, after `7z x SDL.7z && 7z x previous-r1889-filesharing.7z` (Debian/Ubuntu: `apt-get install p7zip-full cmake g++`). On a 4-core container SDL takes about 2 minutes and Previous about 1.
 
 ```sh
 # SDL3 with only its dummy video/audio drivers
@@ -39,7 +44,7 @@ cmake -S SDL -B sdl-build -DSDL_UNIX_CONSOLE_BUILD=ON -DSDL_TESTS=OFF -DSDL_EXAM
   -DSDL_SNDIO=OFF -DSDL_CAMERA=OFF -DSDL_HIDAPI=OFF -DSDL_DBUS=OFF -DSDL_IBUS=OFF
 cmake --build sdl-build -j8 && cmake --install sdl-build --prefix $PWD/sdl-install
 
-cd previous-r1889-filesharing && patch -p1 < previous-r1889-agent.patch
+cd previous-r1889-filesharing && patch -p1 < ../../agent/previous-r1889-agent.patch
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH=$PWD/../sdl-install
 cmake --build build -j8          # -> build/src/previous
 ```
@@ -47,9 +52,18 @@ cmake --build build -j8          # -> build/src/previous
 ## Running
 
 ```sh
-./start.sh previous-r1889-filesharing/build/src/previous ns40.cfg /tmp/run
-./agentctl.py /tmp/run 'wait 240000' 'grab /tmp/run/login.png'
+# from the kit's top directory, after unpacking disk/OS42_2GB.agentic.7z
+SRC=$PWD/upstream/previous-r1889-filesharing
+sed -e "s#ROMDIR#$SRC/src#g" -e "s#DISK.dd#$PWD/disk/OS42_2GB.agentic.dd#" agent/previous.cfg.example.new > /tmp/agent.cfg
+mkdir -p /tmp/share
+agent/start.sh $SRC/build/src/previous /tmp/agent.cfg /tmp/run --nfs /tmp/share
+agent/agentctl.py --timeout 900 /tmp/run 'wait 240000' 'grab /tmp/run/login.png'
+# log in as root (no password); InstallTablet opens behind the File Viewer: quit it, don't install
+agent/agentctl.py /tmp/run 'type root' 'key Return' 'key Return' 'wait 40000' \
+    'moveto 321 300' 'click' 'wait 1000' 'key q cmd' 'wait 2000' 'grab /tmp/run/desktop.png'
 ```
+
+Keep a pristine copy of the disk image and work on a copy (`cp --sparse=always`): a killed run leaves the image needing fsck.
 
 `start.sh` runs `SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy previous --dialogs off -c CFG --sound off --cmd-fifo RUN/control`.
 Any option can follow (`--timeout`, `--scc-a-in`, `--nfs`...).
@@ -74,6 +88,29 @@ Normally, Previous reads the control channel 4 times a second. Agent commands ar
 | `record DIR [SLOT]` / `stoprecord` | write `DIR/<emulated usec>.png` every time the frame changes (checked every 5 ms) |
 | `time`, `echo TEXT`, `quit` | emulated clock, sync marker, exit |
 
+## Driving the GUI: what works
+
+These were checked end to end on the agentic disk (Dec 2026): drawing in Draw.app, grabbing a selection with Grab.app, a Terminal.app session, and building an Info panel in InterfaceBuilder and running the app from ProjectBuilder.
+
+- **Leave the tablet alone.** `moveto`/`move` send relative mouse packets. Once InstallTablet's Install button has been pressed, Previous routes button events to the emulated tablet instead, so every `click` lands at the pen's last position (the pointer jumps, and Draw wedged the whole GUI in testing). Quit InstallTablet (Cmd-q) without installing. Plain mouse mode is pixel-exact.
+- **The first click on an inactive window only activates it.** Click again (or click once to activate, then act). Same for a window's first drag.
+- **Drags:** `down`, `wait 300`, a small `move`, then the long `move`, `wait 300`, `up`. Dragging palette items, images from the nib window's Images tab and colours from the Colors panel works this way. Dragging a window by its title bar did not work in testing; set frames numerically in IB's Size inspector (Cmd-3) instead.
+- **Relative moves are cheaper.** `moveto` slams to (0, 0) first, so it costs (X+Y) x 10 ms. When drawing, chain `move DX DY` from the last point.
+- **Text fields:** double-click selects a word, Cmd-a selects all while editing, Tab moves to the next field.
+- **IB connections:** hold Control with `keydown Left_Ctrl`, drag from the source to the target, `keyup Left_Ctrl`, then pick the action in the Connections inspector and click Connect. A menu item wired to a panel's `makeKeyAndOrderFront:` gives a working Info panel with no code.
+- **Menus with submenus** stay open after a click; click the item, or the menu title again to close.
+- **Timing:** apps take 10-45 s of emulated time to launch (IB about 40 s); a ProjectBuilder build of CurrencyConverter about 90 s.
+
+## Getting files in and out
+
+- **NFS:** `--nfs DIR` appears in the guest as `/Net/nfs` (an automount; `ls /Net/nfs` triggers it).
+- **FTP** (host port 42321, `me`/`password`): passive mode can't work, because SLiRP forwards only ports 20 and 21. Use active mode and advertise SLiRP's host alias, `PORT 10,0,2,2,...`; `ftpget.py` does this.
+- **Telnet** (host port 42323, `me`/`password`): `guestsh.py 'cc -o hello hello.c' './hello'`. Add `--su` for a root shell (root has no password, so `su` doesn't prompt). The shell is csh and the userland is 4.3BSD-era: no `mkdir -p`, use `cat > f << EOF` (unquoted) for multi-line files.
+
+## Shutting down
+
+`shutdown -h now` (as root) halts to the ROM monitor (`NeXT>`) with the disks clean after about a minute (grab the screen and look for the `NeXT>` prompt), but Previous keeps running; send `quit` to the agent afterwards. From the GUI, the Power key or Log Out > Power works. A `quit` or kill without one of these means fsck on the next boot.
+
 ## Pointer accuracy
 
 The NeXT kernel accelerates any mouse packet whose |dx|+|dy| is more than 1. Two 1-count packets that land in the same driver poll (one per 5 ms tick) count as one 2-count packet. Measured from (0, 0):
@@ -86,9 +123,12 @@ The NeXT kernel accelerates any mouse packet whose |dx|+|dy| is more than 1. Two
 | single-count packets 10, 20 or 50 ms apart | exactly 1 px each |
 | diagonal (1, 1) packets | doubled |
 
-So the defaults are `chunk 1` and `pace 2` (10 ms), and diagonal steps are split into an x packet and a y packet. With these, `moveto` lands exactly on the pixel asked for. This was checked at (17,5), (123,456), (300,200) and (1000,700) on r1888 and again on r1889. Typing, Cmd-key equivalents, a held Cmd (`keydown Left_GUI` ... `keyup Left_GUI`) and clicks were checked on r1889 by logging in and bringing up the Log Out panel. Typing, Cmd-key equivalents, a held Cmd (keydown Left_GUI ... keyup) and clicks were checked on r1889 by logging in and bringing up the Log Out panel. A move costs 10 ms of emulated time per pixel. Faster absolute positioning would need the guest's tablet driver with Previous' tablet emulation, or a mouse-scaling preference such as GKMouseScaler.
+So the defaults are `chunk 1` and `pace 2` (10 ms), and diagonal steps are split into an x packet and a y packet. With these, `moveto` lands exactly on the pixel asked for. This was checked at (17,5), (123,456), (300,200) and (1000,700) on r1888 and again on r1889. Typing, Cmd-key equivalents, a held Cmd (`keydown Left_GUI` ... `keyup Left_GUI`) and clicks were checked on r1889 by logging in and bringing up the Log Out panel. A move costs 10 ms of emulated time per pixel. Faster absolute positioning would need the guest's tablet driver with Previous' tablet emulation, or a mouse-scaling preference such as GKMouseScaler.
 
 ## Notes
+
+- `type` sends printable ASCII, `#` included. A line whose first non-blank character is `#` is a comment; there are no trailing comments (`#` mid-line is typed). Unknown SDL key names reply `err unknown key`; the minus key is `-`, not `minus`.
+- `agentctl.py` waits 300 s of wall time per batch by default; pass `--timeout SECONDS` for boot-length batches.
 
 - Most disks boot to the login window. `root` with an empty password logs in. Power off from the Log Out panel before `quit`, or the next boot runs fsck and takes longer.
 - On a Cube with a NeXTdimension as console (`nConsoleSlot = 2`), the ND screen (32-bit, 1120x832) carries both the boot console and the desktop. Slot 0, the mono screen, stays blank gray.
