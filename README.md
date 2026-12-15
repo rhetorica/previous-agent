@@ -17,4 +17,4 @@ Previous's primary repo is SVN-only, via SourceForge: `svn checkout https://svn.
 SDL is available at https://github.com/libsdl-org/SDL/
 This kit is available from https://github.com/rhetorica/previous-agent/
 
-Last updated: 2026-12-13
+Last updated: 2026-12-15
