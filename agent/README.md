@@ -18,7 +18,7 @@ The patch is GPL-2 like Previous itself. Written by Claude Opus 5.5.
 | `src/grab.c`, `src/includes/grab.h` | +37: `Grab_ScreenToPath()` (PNG to a given path) and `Grab_ScreenHash()` (frame hash for the recorder), both wrappers around the existing `Grab_ScreenFormat()` |
 | `src/CMakeLists.txt` | +1: `agent.c` |
 
-Keys and mouse buttons go through the same `Keymap_KeyDown/KeyUp/MouseDown/MouseUp` calls a real SDL event would use, so ADB and tablet setups work unchanged. Mouse motion is the one place it calls `kms_mouse_move()` directly, because exact pointer placement needs control over each packet (see below).
+Keys and mouse buttons go through the same `Keymap_KeyDown/KeyUp/MouseDown/MouseUp` calls a real SDL event would use, and modifiers are pressed and released as their own keys, the way SDL reports a keyboard. With a plain mouse, motion calls `kms_mouse_move()` directly, because exact pointer placement needs control over each packet (see below). Once the guest has attached the emulated tablet, motion goes through `Keymap_MouseMove()` as an absolute position, like a host mouse would, so the pen and the clicks stay together.
 
 ## Files
 
@@ -59,9 +59,12 @@ sed -e "s#ROMDIR#$SRC/src#g" -e "s#DISK.dd#$PWD/disk/OS42_2GB.agentic.dd#" agent
 mkdir -p /tmp/share
 agent/start.sh $SRC/build/src/previous /tmp/agent.cfg /tmp/run --nfs /tmp/share
 agent/agentctl.py --timeout 900 /tmp/run 'wait 240000' 'grab /tmp/run/login.png'
-# log in as root (no password); InstallTablet opens behind the File Viewer: quit it, don't install
-agent/agentctl.py /tmp/run 'type root' 'key Return' 'key Return' 'wait 40000' \
-    'moveto 321 300' 'click' 'wait 1000' 'key q cmd' 'wait 2000' 'grab /tmp/run/desktop.png'
+# log in as root (no password)
+agent/agentctl.py /tmp/run 'moveto 600 400' 'click' 'type root' 'key Return' 'key Return' 'wait 40000' \
+    'grab /tmp/run/desktop.png'
+# optional: install the tablet (File Viewer > NextAdmin > InstallTablet.app > Install)
+agent/agentctl.py /tmp/run 'moveto 390 438' 'click' 'wait 3000' 'moveto 550 378' 'click' 'wait 100' 'click' \
+    'wait 30000' 'moveto 728 195' 'click' 'wait 15000' 'grab /tmp/run/tablet.png'
 ```
 
 Keep a pristine copy of the disk image and work on a copy (`cp --sparse=always`): a killed run leaves the image needing fsck.
@@ -75,13 +78,13 @@ Normally, Previous reads the control channel 4 times a second. Agent commands ar
 
 | Command | Effect |
 | --- | --- |
-| `moveto X Y` | slam the pointer to the top-left corner, settle 100 ms, then move 1:1 to screen pixel (X, Y) |
+| `moveto X Y` | slam the pointer to the top-left corner, settle 100 ms, then move 1:1 to screen pixel (X, Y). With the tablet attached: one absolute pen move, then 100 ms settle |
 | `move DX DY` | relative move, 1:1 with the defaults below |
 | `home` | slam the pointer to (0, 0) |
 | `chunk N` | max mouse counts per packet (default 1) |
 | `pace N` | ticks (5 ms) between input packets (default 2) |
 | `down` / `up` / `click` `[right]` | mouse button |
-| `key NAME [shift ctrl alt cmd]` | press and release an SDL key name (`a`, `Return`, `Up`, `q`...) |
+| `key NAME [shift ctrl alt cmd]` | press and release an SDL key name (`a`, `Return`, `Up`, `q`...); the modifiers are pressed first and released after. `Delete` is the NeXT Power key: use `Backspace` to delete text |
 | `keydown` / `keyup NAME [mods]` | press or release only; `_` stands for a space (`Left_GUI`). A held modifier applies to later keys, as on a real keyboard |
 | `type TEXT` | type printable ASCII |
 | `wait MS` | let MS ms of emulated time pass |
@@ -93,10 +96,10 @@ Normally, Previous reads the control channel 4 times a second. Agent commands ar
 
 These were checked end to end on the agentic disk (Dec 2026): drawing in Draw.app, grabbing a selection with Grab.app, a Terminal.app session, and building an Info panel in InterfaceBuilder and running the app from ProjectBuilder.
 
-- **Leave the tablet alone.** `moveto`/`move` send relative mouse packets. Once InstallTablet's Install button has been pressed, Previous routes button events to the emulated tablet instead, so every `click` lands at the pen's last position (the pointer jumps, and Draw wedged the whole GUI in testing). Quit InstallTablet (Cmd-q) without installing. Plain mouse mode is pixel-exact.
+- **The tablet is optional.** Plain mouse mode is pixel-exact. With the tablet installed (InstallTablet, Install, default Absolute mode), `moveto` and `home` become a single absolute pen move, so they cost about 100 ms instead of (X+Y) x 10 ms, and `move` steps the pen. Clicks then land where the pointer is drawn. Don't pick InstallTablet's Digitizer mode: with the MM 961 it moves the pointer twice as far vertically. Checked Dec 2026 on r1889: 10 of 10 `moveto`+`click` placements in Edit, and Draw's polygon tool.
 - **The first click on an inactive window only activates it.** Click again (or click once to activate, then act). Same for a window's first drag.
 - **Drags:** `down`, `wait 300`, a small `move`, then the long `move`, `wait 300`, `up`. Dragging palette items, images from the nib window's Images tab and colours from the Colors panel works this way. Dragging a window by its title bar did not work in testing; set frames numerically in IB's Size inspector (Cmd-3) instead.
-- **Relative moves are cheaper.** `moveto` slams to (0, 0) first, so it costs (X+Y) x 10 ms. When drawing, chain `move DX DY` from the last point.
+- **Relative moves are cheaper** (plain mouse). `moveto` slams to (0, 0) first, so it costs (X+Y) x 10 ms. When drawing, chain `move DX DY` from the last point.
 - **Text fields:** double-click selects a word, Cmd-a selects all while editing, Tab moves to the next field.
 - **IB connections:** hold Control with `keydown Left_Ctrl`, drag from the source to the target, `keyup Left_Ctrl`, then pick the action in the Connections inspector and click Connect. A menu item wired to a panel's `makeKeyAndOrderFront:` gives a working Info panel with no code.
 - **Menus with submenus** stay open after a click; click the item, or the menu title again to close.
@@ -124,11 +127,12 @@ The NeXT kernel accelerates any mouse packet whose |dx|+|dy| is more than 1. Two
 | single-count packets 10, 20 or 50 ms apart | exactly 1 px each |
 | diagonal (1, 1) packets | doubled |
 
-So the defaults are `chunk 1` and `pace 2` (10 ms), and diagonal steps are split into an x packet and a y packet. With these, `moveto` lands exactly on the pixel asked for. This was checked at (17,5), (123,456), (300,200) and (1000,700) on r1888 and again on r1889. Typing, Cmd-key equivalents, a held Cmd (`keydown Left_GUI` ... `keyup Left_GUI`) and clicks were checked on r1889 by logging in and bringing up the Log Out panel. A move costs 10 ms of emulated time per pixel. Faster absolute positioning would need the guest's tablet driver with Previous' tablet emulation, or a mouse-scaling preference such as GKMouseScaler.
+So the defaults are `chunk 1` and `pace 2` (10 ms), and diagonal steps are split into an x packet and a y packet. With these, `moveto` lands exactly on the pixel asked for. This was checked at (17,5), (123,456), (300,200) and (1000,700) on r1888 and again on r1889. Typing, Cmd-key equivalents, a held Cmd (`keydown Left_GUI` ... `keyup Left_GUI`) and clicks were checked on r1889 by logging in and bringing up the Log Out panel. A move costs 10 ms of emulated time per pixel. For faster absolute positioning, install the tablet (see above).
 
 ## Notes
 
-- `type` sends printable ASCII, `#` included. A line whose first non-blank character is `#` is a comment; there are no trailing comments (`#` mid-line is typed). Unknown SDL key names reply `err unknown key`; the minus key is `-`, not `minus`.
+- `type` sends printable ASCII, `#` included. Shifted characters press and release Left Shift around the key, so Shift never stays down in the guest. (Before Dec 2026 it did, and the next click became a shift-click that extended the text selection.) A line whose first non-blank character is `#` is a comment; there are no trailing comments (`#` mid-line is typed). Unknown SDL key names reply `err unknown key`; the minus key is `-`, not `minus`.
+- The input queue holds 65536 packets. A `moveto` with a plain mouse queues X+Y of them, so a batch of long moves fits. If the queue ever fills, the reply is `err queue full: input dropped` (it used to drop the rest of the batch silently).
 - `agentctl.py` waits 300 s of wall time per batch by default; pass `--timeout SECONDS` for boot-length batches.
 
 - Most disks boot to the login window. `root` with an empty password logs in. Power off from the Log Out panel before `quit`, or the next boot runs fsck and takes longer.
