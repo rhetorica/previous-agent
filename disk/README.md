@@ -20,7 +20,7 @@ Tips (from a human):
 
    - InstallTablet.app no longer starts automatically at root's login (it has been taken out of root's dock). To use the tablet, open `/NextAdmin/InstallTablet.app` and click the 'Install' button with the default settings (Absolute mode, no pen pressure). This must be done at every launch, but afterward InstallTablet.app can be quit.
 
-   - **Exception: headless agents using the `previous-agent` harness (`agent/`) must NOT press Install.** The harness moves the pointer with relative mouse packets, and once the tablet is installed Previous sends button presses to the tablet instead, so clicks land at the pen's last position. Just don't start InstallTablet; the harness's 1 px packets are pixel-exact without it. The tablet advice above is for a windowed Previous driven by a real host mouse.
+   - Headless agents using the `previous-agent` harness (`agent/`) can use the tablet too (since Dec 2026): once it's installed, `moveto` becomes one absolute pen move and clicks follow it. Without the tablet, the harness's 1 px packets are pixel-exact but slower. Keep the default Absolute mode; Digitizer mode moves the pointer twice as far vertically.
  
  - To add or remove files to the VM, connect Ethernet in SLiRP mode (`bEthernetConnected = TRUE`, `nHostInterface = 0`; Previous leaves Ethernet disconnected by default, `agent/previous.cfg.example.new` turns it on). Then you have 3 options:
  
