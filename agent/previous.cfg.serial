@@ -1,11 +1,10 @@
 # Previous config for serial-only, maximum-speed runs (see SERIAL.md).
 # serialctl.py fills in ROMDIR and DISK.dd and adds --altcons on.
 #
-# - Non-Turbo NeXTstation, 68040, no NeXTdimension, no DSP, no sound, mono.
-#   Turbo machines hang during the kernel's device probe when the console is
-#   on the serial port (OPENSTEP 4.2, Previous r1889), so this is not a Turbo.
-#   A NeXTstation tops out at 32 MB; a Cube (nMachineType = 1, bNBIC = TRUE)
-#   takes 64 MB but boots about 4 s slower.
+# - NeXTstation Turbo, 68040, 128 MB, no NeXTdimension, no DSP, no sound,
+#   mono. Needs Previous r1893 or later: earlier versions hang a Turbo during
+#   the kernel's device probe when the console is on the serial port. On an
+#   older build use bTurbo = TRUE and 16 MB banks (32 MB, boots ~3 s faster).
 # - Variable-speed ("realtime") mode: the CPU runs as fast as the host allows
 #   and the guest clock follows the host clock. About 2.5x faster than
 #   cycle-counted mode for compiling.
@@ -35,10 +34,10 @@ bEnableSound = FALSE
 bEnableMicrophone = FALSE
 
 [Memory]
-nMemoryBankSize0 = 16
-nMemoryBankSize1 = 16
-nMemoryBankSize2 = 16
-nMemoryBankSize3 = 16
+nMemoryBankSize0 = 32
+nMemoryBankSize1 = 32
+nMemoryBankSize2 = 32
+nMemoryBankSize3 = 32
 nMemorySpeed = 3
 
 [Boot]
@@ -76,7 +75,7 @@ szRomTurboFileName = ROMDIR/Rev_3.3_v74.BIN
 [System]
 nMachineType = 2
 bColor = FALSE
-bTurbo = FALSE
+bTurbo = TRUE
 bNBIC = FALSE
 bADB = FALSE
 nCpuLevel = 4

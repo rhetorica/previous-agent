@@ -19,7 +19,8 @@ don't run anything that reads from the terminal (use `put` and files).
 
 RUNDIR holds: previous.cfg (generated), to-guest (FIFO into port A),
 serial.log (everything the guest wrote to port A), control (Previous's
-command FIFO), previous.out / previous.err, previous.pid.
+command FIFO), previous.out / previous.err, dma.log (DMA messages from
+the agent build), previous.pid.
 
 Import and use Serial(RUNDIR) from other scripts for the same operations.
 """
@@ -190,6 +191,8 @@ def fs_state(disk):
 def _launch(s, previous, extra):
     run = s.rundir
     env = dict(os.environ, SDL_VIDEODRIVER='dummy', SDL_AUDIODRIVER='dummy')
+    # the agent build's DMA messages go here, not to previous.err
+    env.setdefault('PREVIOUS_DMA_LOG', os.path.join(run, 'dma.log'))
     cmd = [previous, '--dialogs', 'off', '-c', os.path.join(run, 'previous.cfg'),
            '--altcons', 'on', '--scc-a-in', s.fifo, '--scc-a-out', s.log,
            '--cmd-fifo', os.path.join(run, 'control')] + extra

@@ -2,13 +2,13 @@
 
 A small patch to the [Previous](https://sourceforge.net/projects/previous/) NeXT emulator. It adds one command to the emulator's control channel, `previous-agent <command>`, so a script can drive a headless guest: move the mouse to exact pixels, click, type, wait in emulated time, and save lossless screen grabs or a frame-by-frame recording with emulated-microsecond timestamps.
 
-It builds on Previous's own headless support (SDL3 `filesharing` branch, r1889): SDL dummy drivers, `--dialogs off`, command-line options and the `--cmd-fifo` / `--control-socket` control channel described in Previous's `remote.howto.txt`. Previous's serial-port route drives a shell inside the guest; this patch covers what the serial route can't: the mouse, the keyboard and the screen.
+It builds on Previous's own headless support (SDL3 `filesharing` branch, r1893): SDL dummy drivers, `--dialogs off`, command-line options and the `--cmd-fifo` / `--control-socket` control channel described in Previous's `remote.howto.txt`. Previous's serial-port route drives a shell inside the guest; this patch covers what the serial route can't: the mouse, the keyboard and the screen.
 
 The patch is GPL-2 like Previous itself. Written by Claude Opus 5.5.
 
 ## Footprint
 
-`previous-r1889-agent.patch` applies with `patch -p1` to the r1889 `filesharing` tree:
+`previous-r1893-agent.patch` applies with `patch -p1` to the r1893 `filesharing` tree (it applies unchanged to r1889 too):
 
 | File | Change |
 | --- | --- |
@@ -18,13 +18,21 @@ The patch is GPL-2 like Previous itself. Written by Claude Opus 5.5.
 | `src/grab.c`, `src/includes/grab.h` | +37: `Grab_ScreenToPath()` (PNG to a given path) and `Grab_ScreenHash()` (frame hash for the recorder), both wrappers around the existing `Grab_ScreenFormat()` |
 | `src/CMakeLists.txt` | +1: `agent.c` |
 
+`previous-r1893-dma-log.patch` is a second, separate patch for agent builds only (upstream keeps these messages as they are). It moves every log message from `src/dma.c` out of the main log, where a desktop boot adds a `[DMA] Channel SCSI: Starting with N residual bytes in DMA buffer.` line per transfer, into the file named by the `PREVIOUS_DMA_LOG` environment variable (appended, same level filter as the main log). With the variable unset they are dropped. `start.sh` and `serialctl.py` set it to `RUNDIR/dma.log`.
+
+| File | Change |
+| --- | --- |
+| `src/debug/log.c`, `src/debug/log.h` | +48: `Log_DmaPrintf()` |
+| `src/dma.c` | +3: `#define Log_Printf Log_DmaPrintf` |
+
 Keys and mouse buttons go through the same `Keymap_KeyDown/KeyUp/MouseDown/MouseUp` calls a real SDL event would use, and modifiers are pressed and released as their own keys, the way SDL reports a keyboard. With a plain mouse, motion calls `kms_mouse_move()` directly, because exact pointer placement needs control over each packet (see below). Once the guest has attached the emulated tablet, motion goes through `Keymap_MouseMove()` as an absolute position, like a host mouse would, so the pen and the clicks stay together.
 
 ## Files
 
 | File | What it is |
 | --- | --- |
-| `previous-r1889-agent.patch` | the patch |
+| `previous-r1893-agent.patch` | the patch |
+| `previous-r1893-dma-log.patch` | moves DMA log messages to `RUNDIR/dma.log` (see above) |
 | `previous.cfg.example.new` | the config to start from: Cube 040 Turbo + NeXTdimension booting from SCSI disk 0, tablet type set, Ethernet (SLiRP) on. Replace `ROMDIR` with the `src` directory of the Previous tree (the ROMs ship there) and `DISK.dd` with the disk image. The ND has no command-line option yet, so a config file is still needed |
 | `previous.cfg.example.old`, `.real` | older config and a full GUI-saved config, for reference only |
 | `start.sh` | starts Previous headless, with a control FIFO |
@@ -35,7 +43,7 @@ Keys and mouse buttons go through the same `Keymap_KeyDown/KeyUp/MouseDown/Mouse
 
 ## Build (Linux, no display)
 
-Run from `upstream/`, after `7z x SDL.7z && 7z x previous-r1889-filesharing.7z` (Debian/Ubuntu: `apt-get install p7zip-full cmake g++`). On a 4-core container SDL takes about 2 minutes and Previous about 1.
+Run from `upstream/`, after `7z x SDL.7z && 7z x previous-r1893-filesharing.7z` (Debian/Ubuntu: `apt-get install p7zip-full cmake g++`). On a 4-core container SDL takes about 2 minutes and Previous about 1.
 
 ```sh
 # SDL3 with only its dummy video/audio drivers
@@ -45,7 +53,8 @@ cmake -S SDL -B sdl-build -DSDL_UNIX_CONSOLE_BUILD=ON -DSDL_TESTS=OFF -DSDL_EXAM
   -DSDL_SNDIO=OFF -DSDL_CAMERA=OFF -DSDL_HIDAPI=OFF -DSDL_DBUS=OFF -DSDL_IBUS=OFF
 cmake --build sdl-build -j8 && cmake --install sdl-build --prefix $PWD/sdl-install
 
-cd previous-r1889-filesharing && patch -p1 < ../../agent/previous-r1889-agent.patch
+cd previous-r1893-filesharing && patch -p1 < ../../agent/previous-r1893-agent.patch
+patch -p1 < ../../agent/previous-r1893-dma-log.patch
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH=$PWD/../sdl-install
 cmake --build build -j8          # -> build/src/previous
 ```
@@ -54,7 +63,7 @@ cmake --build build -j8          # -> build/src/previous
 
 ```sh
 # from the kit's top directory, after unpacking disk/OS42_2GB.agentic.7z
-SRC=$PWD/upstream/previous-r1889-filesharing
+SRC=$PWD/upstream/previous-r1893-filesharing
 sed -e "s#ROMDIR#$SRC/src#g" -e "s#DISK.dd#$PWD/disk/OS42_2GB.agentic.dd#" agent/previous.cfg.example.new > /tmp/agent.cfg
 mkdir -p /tmp/share
 agent/start.sh $SRC/build/src/previous /tmp/agent.cfg /tmp/run --nfs /tmp/share
@@ -72,7 +81,7 @@ Keep a pristine copy of the disk image and work on a copy (`cp --sparse=always`)
 `start.sh` runs `SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy previous --dialogs off -c CFG --sound off --cmd-fifo RUN/control`.
 Any option can follow (`--timeout`, `--scc-a-in`, `--nfs`...).
 Agent commands are written to the FIFO as `previous-agent <command>` lines.
-Replies go to stdout (`out.log`), like `previous-debug` output.
+Replies go to stdout (`out.log`), like `previous-debug` output. Previous's own log goes to stderr (`err.log`), DMA messages to `dma.log`.
 
 Normally, Previous reads the control channel 4 times a second. Agent commands are put in a queue as they arrive, and the queue runs on every emulator tick (200 Hz of emulated time). Input, waits and grabs inside one batch therefore keep exact emulated timing whatever the host speed. With `bRealtime = FALSE` the emulated clock is the guest's clock. A 4.0 boot to the login window takes about 200-280 s of it, and about the same in wall time on a 4-core container.
 

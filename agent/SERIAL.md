@@ -3,15 +3,15 @@
 The `previous.cfg.example.*` configs and `agentctl.py` are built for driving the desktop: mouse,
 keyboard, NeXTdimension color, screen grabs. For bare-metal work (compile,
 run, read output) that is all overhead. Serial mode boots the same disk with
-the console on serial port A, gets a root shell in about 16 s, and talks to it
+the console on serial port A, gets a root shell in about 19 s, and talks to it
 over the serial line as described in Previous's `remote.howto.txt`. Nothing is
 drawn and the WindowServer never starts. It uses only Previous's own options,
-so it does not depend on the agent patch (tested with the patched r1889
-build).
+so it does not depend on the agent patch (tested with the patched r1893
+build). The Turbo config needs r1893 or later.
 
 | File | What it is |
 | --- | --- |
-| `previous.cfg.serial` | config template: non-Turbo NeXTstation, 68040 in variable-speed mode, console on serial port A, no ND/DSP/sound/POT |
+| `previous.cfg.serial` | config template: NeXTstation Turbo, 128 MB, 68040 in variable-speed mode, console on serial port A, no ND/DSP/sound/POT |
 | `serialctl.py` | boots, runs commands, copies files, shuts down (Python 3, standard library only) |
 | `serial-selftest.sh` | end-to-end check: boot, Hello World in C, clean power-off, next boot skips fsck |
 
@@ -19,7 +19,7 @@ build).
 
 ```sh
 S=agent/serialctl.py
-$S start /tmp/ser --disk OS42_2GB.agentic.dd --previous previous-r1889-filesharing/build/src/previous
+$S start /tmp/ser --disk OS42_2GB.agentic.dd --previous previous-r1893-filesharing/build/src/previous
 $S put   /tmp/ser hello.c /tmp/hello.c
 $S run   /tmp/ser 'cd /tmp && cc -o hello hello.c && ./hello'      # prints Hello, World!
 $S get   /tmp/ser /tmp/hello hello.m68k
@@ -55,8 +55,8 @@ non-zero status), `put()`, `get()` and `write()` (raw characters).
   `serialctl.py` can come and go between commands while the guest keeps
   running.
 - `start` turns echo off, sets a unique prompt, and turns swapping on
-  (`mach_swapon -a`; single-user mode does not), because a NeXTstation has
-  only 32 MB.
+  (`mach_swapon -a`; single-user mode does not), so big builds can't run
+  out of memory.
 - `run` sends `echo <tag>B; CMD` and `echo <tag>E $?` and returns what lies
   between the two markers. The command's stdin is the serial line, so avoid
   anything that reads from the terminal; `put` a file instead.
@@ -93,10 +93,11 @@ Measured on a 4-core cloud container (wall-clock seconds):
 
 | Setting | Boot to shell | `cc -O` hello + small program | Power-off |
 | --- | --- | --- | --- |
-| this config (variable speed, 100 MHz base) | 16 | 2.1 | 13 |
-| same, 25 MHz base | 23 | 4.3 | 14 |
-| same, cycle-counted (`bRealtime = FALSE`) | 24 | 10.1 | 23 |
-| same, 500 MHz base | 43 | 2.5 | 37 |
+| this config (Turbo, 128 MB, variable speed, 100 MHz base), r1893 | 19 | 1.1 (hello only) | 13 |
+| non-Turbo NeXTstation, 32 MB, otherwise the same | 16 | 2.1 | 13 |
+| non-Turbo, 25 MHz base | 23 | 4.3 | 14 |
+| non-Turbo, cycle-counted (`bRealtime = FALSE`) | 24 | 10.1 | 23 |
+| non-Turbo, 500 MHz base | 43 | 2.5 | 37 |
 
 For comparison, the desktop config takes 200-280 s to reach the login
 window. In variable-speed mode the base clock only paces the emulator's timer
@@ -104,11 +105,12 @@ checks; 100-150 MHz was fastest and anything from 500 up is slower.
 
 ## Limits
 
-- Turbo machines (Cube or Station) hang during the kernel's device probe
-  when the console is on serial port A, so this config is a plain 25 MHz
-  NeXTstation, 32 MB, running in variable-speed mode. A Cube
-  (`nMachineType = 1`, `bNBIC = TRUE`) allows 64 MB and boots about 4 s
-  slower.
+- Before r1893, Turbo machines (Cube or Station) hung during the kernel's
+  device probe when the console was on serial port A. With an older build,
+  set `bTurbo = FALSE` and 16 MB banks (a 32 MB NeXTstation, which boots
+  about 3 s faster).
+- With `--altcons on`, r1893 turns off the video retrace interrupt and the
+  ADB devices, so nothing is drawn and there is no keyboard or mouse.
 - Single-user mode has no network services: no Telnet, FTP or NFS inside the
   guest. Use `put`/`get`, or boot the desktop config when you need them.
 - A multi-user boot (`--boot none`, then `bsd` at the `NeXT>` prompt) works

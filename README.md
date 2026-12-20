@@ -7,14 +7,14 @@ For bare-metal work there is also a serial mode (`agent/SERIAL.md`): a second co
 | Item   | Content |
 |--------|---------|
 | upstream/SDL.7z | required for the emulator |
-| upstream/previous-r1889-filesharing.7z | the emulator |
+| upstream/previous-r1893-filesharing.7z | the emulator (SourceForge `branches/branch_filesharing`, r1893) |
 | agent/\* | patches and harness for emulator to allow agent control |
 | disk/OS42_2GB.agentic.7z | OPENSTEP 4.2 hard disk image, prepared for agent control |
 
 Further documentation (build instructions, other prerequisites, advice, Python harness) is included in the individual directories and archives.
 
-Previous's primary repo is SVN-only, via SourceForge: `svn checkout https://svn.code.sf.net/p/previous/code/filesharing previous`
+Previous's primary repo is SVN-only, via SourceForge: `svn checkout -r 1893 https://svn.code.sf.net/p/previous/code/branches/branch_filesharing previous`
 SDL is available at https://github.com/libsdl-org/SDL/
 This kit is available from https://github.com/rhetorica/previous-agent/
 
-Last updated: 2026-12-15
+Last updated: 2026-12-20
