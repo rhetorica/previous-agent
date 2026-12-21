@@ -29,6 +29,7 @@ const char Control_fileid[] = "Previous control.c";
 #include "host.h"
 #include "change.h"
 #include "control.h"
+#include "agent.h"
 #include "debugui.h"
 #include "log.h"
 #include "shortcut.h"
@@ -52,6 +53,7 @@ static bool Control_Usage(const char *cmd)
 		"- previous-debug <Debug UI command>\n"
 		"- previous-option <command line options>\n"
 		"- previous-shortcut <shortcut name>\n"
+		"- previous-agent <input/capture command, see agent.c>\n"
 		"- previous-stop\n"
 		"- previous-cont\n"
 		"The last two can be used to stop and continue the Previous emulation.\n"
@@ -97,6 +99,8 @@ void Control_ProcessBuffer(const char *orig)
 				ok = DebugUI_ParseLine(arg);
 			} else if (strcmp(cmd, "previous-shortcut") == 0) {
 				ok = Shortcut_Invoke(arg);
+			} else if (strcmp(cmd, "previous-agent") == 0) {
+				ok = Agent_Command(arg);
 			} else {
 				ok = Control_Usage(cmd);
 			}

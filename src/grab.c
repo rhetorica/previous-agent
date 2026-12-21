@@ -823,3 +823,40 @@ void Grab_Stop(void) {
 	Grab_CloseSoundFile();
 	host_unlock(&GrabSoundLock);
 }
+
+/* --- sidestep agent helper: grab one slot (or the group, -1) to a PNG path --- */
+bool Grab_ScreenToPath(int slot, const char* path) {
+	bool result = false;
+	uint8_t* buffer = (uint8_t*)calloc(1, screen_w * screen_h * 4);
+	if (buffer) {
+		struct grab_format format;
+		if (Grab_ScreenFormat(slot, buffer, &format)) {
+			FILE* fp = File_Open(path, "wb");
+			if (fp) {
+#if HAVE_LIBPNG
+				result = Grab_MakePNG(fp, buffer, &format);
+#else
+				result = Grab_MakeTIFF(fp, buffer, &format);
+#endif
+				File_Close(fp);
+			}
+		}
+		free(buffer);
+	}
+	return result;
+}
+
+/* --- sidestep agent helper: FNV-1a hash of the converted frame, to detect changes --- */
+uint64_t Grab_ScreenHash(int slot) {
+	uint64_t h = 1469598103934665603ULL;
+	uint8_t* buffer = (uint8_t*)calloc(1, screen_w * screen_h * 4);
+	if (buffer) {
+		struct grab_format format;
+		if (Grab_ScreenFormat(slot, buffer, &format)) {
+			size_t i, n = (size_t)screen_w * screen_h * 4;
+			for (i = 0; i < n; i++) { h ^= buffer[i]; h *= 1099511628211ULL; }
+		}
+		free(buffer);
+	}
+	return h;
+}

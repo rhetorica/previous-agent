@@ -30,6 +30,9 @@ const char Dma_fileid[] = "Previous dma.c";
 
 #define LOG_DMA_LEVEL LOG_DEBUG
 
+/* previous-agent: this file's messages go to the DMA log, not the main log */
+#define Log_Printf Log_DmaPrintf
+
 typedef enum {
     CHANNEL_SCSI,       /* 0x00000010 */
     CHANNEL_SOUNDOUT,   /* 0x00000040 */

@@ -17,6 +17,7 @@ const char Main_fileid[] = "Previous main.c";
 #include "timing.h"
 #include "configuration.h"
 #include "control.h"
+#include "agent.h"
 #include "options.h"
 #include "dialog.h"
 #include "file.h"
@@ -297,6 +298,7 @@ void Main_EventHandler(void) {
 		Main_CheckRunLimits();
 		controlUpdate = 0;
 	}
+	Agent_Tick();
 
 #ifdef ENABLE_RENDERING_THREAD
 	GuiEvent_EventHandler();

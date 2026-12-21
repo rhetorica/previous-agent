@@ -349,6 +349,52 @@ void Log_Printf(LOGTYPE nType, const char *psFormat, ...)
 
 /*-----------------------------------------------------------------------*/
 /**
+ * previous-agent: output string to the DMA log.
+ *
+ * dma.c sends all its messages here instead of to the main log, because
+ * a normal boot logs tens of thousands of per-transfer DMA lines.  They
+ * are appended to the file named by the environment variable
+ * PREVIOUS_DMA_LOG, with the same level filter as the main log.  If the
+ * variable is unset or empty, or the file can't be opened, they are
+ * dropped.
+ */
+void Log_DmaPrintf(LOGTYPE nType, const char *psFormat, ...)
+{
+	static FILE *hDmaLogFile = NULL;
+	static bool bDmaLogChecked = false;
+	va_list argptr;
+	size_t len;
+
+	if (nType > TextLogLevel)
+		return;
+
+	if (!bDmaLogChecked)
+	{
+		const char *path = getenv("PREVIOUS_DMA_LOG");
+		bDmaLogChecked = true;
+		if (path && *path)
+		{
+			hDmaLogFile = fopen(path, "a");
+			if (hDmaLogFile)
+				setvbuf(hDmaLogFile, NULL, _IOLBF, 0);
+			else if (hLogFile)
+				fprintf(hLogFile, "Can't open DMA log '%s', DMA messages are dropped\n", path);
+		}
+	}
+	if (!hDmaLogFile)
+		return;
+
+	va_start(argptr, psFormat);
+	vfprintf(hDmaLogFile, psFormat, argptr);
+	va_end(argptr);
+	len = strlen(psFormat);
+	if (len == 0 || psFormat[len - 1] != '\n')
+		fputc('\n', hDmaLogFile);
+}
+
+
+/*-----------------------------------------------------------------------*/
+/**
  * Show logging alert dialog box and output string to log file
  */
 void Log_AlertDlg(LOGTYPE nType, const char *psFormat, ...)

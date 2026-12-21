@@ -9,6 +9,8 @@
 #define PREV_GRAB_H
 
 extern void Grab_Screen(void);
+extern bool Grab_ScreenToPath(int slot, const char* path);
+extern uint64_t Grab_ScreenHash(int slot);
 extern void Grab_Print(uint8_t* data, int width, int height, int dpi);
 
 extern void Grab_Sound(uint8_t* samples, int len);

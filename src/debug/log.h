@@ -82,6 +82,8 @@ extern void Log_UnInit(void);
 extern FILE* Log_GetFile(LOGTYPE nType);
 extern void Log_Printf(LOGTYPE nType, const char *psFormat, ...)
 	__attribute__ ((format (printf, 2, 3)));
+extern void Log_DmaPrintf(LOGTYPE nType, const char *psFormat, ...)
+	__attribute__ ((format (printf, 2, 3)));
 extern void Log_AlertDlg(LOGTYPE nType, const char *psFormat, ...)
 	__attribute__ ((format (printf, 2, 3)));
 extern void Log_PrintData(LOGTYPE nType, const uint8_t* buf, size_t size);
