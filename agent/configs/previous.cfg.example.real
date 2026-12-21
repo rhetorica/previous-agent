@@ -1,0 +1,191 @@
+[Log]
+sLogFileName = stderr
+sTraceFileName = stderr
+nTextLogLevel = 3
+nAlertDlgLogLevel = 1
+bConfirmQuit = TRUE
+bConsoleWindow = FALSE
+
+[ConfigDialog]
+bShowConfigDialogAtStartup = TRUE
+
+[Debugger]
+nNumberBase = 10
+nSymbolLines = -1
+nMemdumpLines = -1
+nFindLines = -1
+nDisasmLines = -1
+nBacktraceLines = 0
+nExceptionDebugMask = 1073741830
+nDisasmOptions = 7
+bDisasmUAE = TRUE
+
+[Screen]
+nMode = 0
+nGroupModePos0 = 0
+nGroupModePos1 = -1
+nGroupModePos2 = -1
+nGroupModePos3 = -1
+nSingleModeSlot = 2
+bFullScreen = FALSE
+bShowStatusbar = TRUE
+bShowTitlebar = TRUE
+
+[Keyboard]
+bSwapCmdAlt = TRUE
+nKeymapType = 1
+szMappingFileName =
+
+[ShortcutsWithModifiers]
+kOptions = O
+kFullScreen = F
+kMouseMode = M
+kColdReset = C
+kScreenshot = G
+kRecord = R
+kSound = S
+kPause = P
+kDebuggerM68K = D
+kDebuggerI860 = I
+kQuit = Q
+kDimension = N
+kStatusbar = B
+kTitlebar = T
+
+[ShortcutsWithoutModifiers]
+kOptions = F12
+kFullScreen = F11
+kMouseMode =
+kColdReset =
+kScreenshot =
+kRecord =
+kSound =
+kPause =
+kDebuggerM68K =
+kDebuggerI860 =
+kQuit =
+kDimension =
+kStatusbar =
+kTitlebar =
+
+[Mouse]
+bEnableAutoGrab = TRUE
+bEnableMapToKey = FALSE
+bEnableMacClick = FALSE
+bUseRawMotion = FALSE
+fLinScale = 2
+fExpScale = 1
+
+[Tablet]
+nTabletType = 1
+
+[Sound]
+bEnableMicrophone = TRUE
+bEnableSound = TRUE
+
+[Memory]
+nMemoryBankSize0 = 32
+nMemoryBankSize1 = 32
+nMemoryBankSize2 = 32
+nMemoryBankSize3 = 32
+nMemorySpeed = 0
+
+[Boot]
+nBootDevice = 1
+bEnableDRAMTest = FALSE
+bEnablePot = FALSE
+bEnableSoundTest = FALSE
+bEnableSCSITest = FALSE
+bLoopPot = FALSE
+bVerbose = FALSE
+bExtendedPot = FALSE
+bVisible = FALSE
+bSerialConsole = FALSE
+
+[HardDisk]
+szImageName0 = PATH/TO/OS42_2GB.agentic.dd
+nDeviceType0 = 1
+bDiskInserted0 = TRUE
+bWriteProtected0 = FALSE
+
+[Ethernet]
+bEthernetConnected = TRUE
+bTwistedPair = FALSE
+nHostInterface = 0
+szInterfaceName = ens224
+bNetworkTime = TRUE
+szNFSPathName0 = SOMEWHERE
+szNFSHostName0 =
+szNFSPathName1 = SOMEWHERE
+szNFSHostName1 = nfs1
+szNFSPathName2 = SOMEWHERE
+szNFSHostName2 = nfs2
+szNFSPathName3 =
+szNFSHostName3 = nfs3
+
+[ROM]
+szRom030FileName = ROMS/Rev_1.0_v41.BIN
+szRom040FileName = ROMS/Rev_2.5_v66.BIN
+szRomTurboFileName = ROMS/Rev_3.3_v74.BIN
+bUseCustomMac = FALSE
+nRomCustomMac0 = 0
+nRomCustomMac1 = 0
+nRomCustomMac2 = 15
+nRomCustomMac3 = 0
+nRomCustomMac4 = 0
+nRomCustomMac5 = 0
+
+[Printer]
+bPrinterConnected = TRUE
+nPaperSize = 1
+nFileFormat = 0
+szPrintToFileName = /tmp
+
+[System]
+nMachineType = 1
+bColor = FALSE
+bTurbo = TRUE
+bNBIC = TRUE
+bADB = TRUE
+nSCSI = TRUE
+nRTC = TRUE
+nCpuLevel = 4
+nCpuFreq = 40
+bCompatibleCpu = TRUE
+bRealtime = TRUE
+nDSPType = 2
+bDSPMemoryExpansion = TRUE
+n_FPUType = 68040
+bCompatibleFPU = TRUE
+bMMU = TRUE
+
+[Dimension]
+bI860Thread = TRUE
+nConsoleSlot = 2
+bEnabled0 = TRUE
+nMemoryBankSize00 = 16
+nMemoryBankSize01 = 16
+nMemoryBankSize02 = 0
+nMemoryBankSize03 = 0
+szRomFileName0 = ROMS/ND_step1_v43_eeprom.bin
+bEnabled1 = FALSE
+nMemoryBankSize10 = 4
+nMemoryBankSize11 = 4
+nMemoryBankSize12 = 4
+nMemoryBankSize13 = 4
+szRomFileName1 = ROMS/ND_step1_v43.BIN
+bEnabled2 = FALSE
+nMemoryBankSize20 = 4
+nMemoryBankSize21 = 4
+nMemoryBankSize22 = 4
+nMemoryBankSize23 = 4
+szRomFileName2 = ROMS/ND_step1_v43.BIN
+
+[Serial]
+bSerialChannelAEnabled = FALSE
+bSerialChannelBEnabled = FALSE
+szSerialChannelAInput =
+szSerialChannelBInput =
+szSerialChannelAOutput =
+szSerialChannelBOutput =
+

@@ -1,0 +1,60 @@
+[ConfigDialog]
+bShowConfigDialogAtStartup = FALSE
+
+[Screen]
+nMode = 0
+nSingleModeSlot = 2
+bShowStatusbar = FALSE
+bShowTitlebar = FALSE
+
+[Sound]
+bEnableSound = FALSE
+bEnableMicrophone = FALSE
+
+[Memory]
+nMemoryBankSize0 = 32
+nMemoryBankSize1 = 32
+nMemoryBankSize2 = 32
+nMemoryBankSize3 = 32
+
+[HardDisk]
+szImageName0 = DISK.dd
+nDeviceType0 = 1
+bDiskInserted0 = TRUE
+bWriteProtected0 = FALSE
+
+[ROM]
+szRom030FileName = ROMDIR/Rev_1.0_v41.BIN
+szRom040FileName = ROMDIR/Rev_2.5_v66.BIN
+szRomTurboFileName = ROMDIR/Rev_3.3_v74.BIN
+
+[System]
+nMachineType = 1
+bColor = FALSE
+bTurbo = TRUE
+bNBIC = TRUE
+nCpuLevel = 4
+nCpuFreq = 33
+bRealtime = FALSE
+n_FPUType = 68040
+bMMU = TRUE
+
+[Dimension]
+bI860Thread = TRUE
+nConsoleSlot = 2
+bEnabled0 = TRUE
+nMemoryBankSize00 = 4
+nMemoryBankSize01 = 4
+nMemoryBankSize02 = 4
+nMemoryBankSize03 = 4
+szRomFileName0 = ROMDIR/ND_step1_v43.BIN
+
+[Tablet]
+nTabletType = 1
+
+[Ethernet]
+bEthernetConnected = TRUE
+nHostInterface = 0
+
+[Boot]
+nBootDevice = 1

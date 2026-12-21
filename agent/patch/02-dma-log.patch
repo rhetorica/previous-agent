@@ -1,0 +1,84 @@
+diff --git a/src/debug/log.c b/src/debug/log.c
+index 1c889bd..73642ed 100644
+--- a/src/debug/log.c
++++ b/src/debug/log.c
+@@ -347,6 +347,52 @@ void Log_Printf(LOGTYPE nType, const char *psFormat, ...)
+ }
+ 
+ 
++/*-----------------------------------------------------------------------*/
++/**
++ * previous-agent: output string to the DMA log.
++ *
++ * dma.c sends all its messages here instead of to the main log, because
++ * a normal boot logs tens of thousands of per-transfer DMA lines.  They
++ * are appended to the file named by the environment variable
++ * PREVIOUS_DMA_LOG, with the same level filter as the main log.  If the
++ * variable is unset or empty, or the file can't be opened, they are
++ * dropped.
++ */
++void Log_DmaPrintf(LOGTYPE nType, const char *psFormat, ...)
++{
++	static FILE *hDmaLogFile = NULL;
++	static bool bDmaLogChecked = false;
++	va_list argptr;
++	size_t len;
++
++	if (nType > TextLogLevel)
++		return;
++
++	if (!bDmaLogChecked)
++	{
++		const char *path = getenv("PREVIOUS_DMA_LOG");
++		bDmaLogChecked = true;
++		if (path && *path)
++		{
++			hDmaLogFile = fopen(path, "a");
++			if (hDmaLogFile)
++				setvbuf(hDmaLogFile, NULL, _IOLBF, 0);
++			else if (hLogFile)
++				fprintf(hLogFile, "Can't open DMA log '%s', DMA messages are dropped\n", path);
++		}
++	}
++	if (!hDmaLogFile)
++		return;
++
++	va_start(argptr, psFormat);
++	vfprintf(hDmaLogFile, psFormat, argptr);
++	va_end(argptr);
++	len = strlen(psFormat);
++	if (len == 0 || psFormat[len - 1] != '\n')
++		fputc('\n', hDmaLogFile);
++}
++
++
+ /*-----------------------------------------------------------------------*/
+ /**
+  * Show logging alert dialog box and output string to log file
+diff --git a/src/debug/log.h b/src/debug/log.h
+index 702af35..4902efe 100644
+--- a/src/debug/log.h
++++ b/src/debug/log.h
+@@ -82,6 +82,8 @@ extern void Log_UnInit(void);
+ extern FILE* Log_GetFile(LOGTYPE nType);
+ extern void Log_Printf(LOGTYPE nType, const char *psFormat, ...)
+ 	__attribute__ ((format (printf, 2, 3)));
++extern void Log_DmaPrintf(LOGTYPE nType, const char *psFormat, ...)
++	__attribute__ ((format (printf, 2, 3)));
+ extern void Log_AlertDlg(LOGTYPE nType, const char *psFormat, ...)
+ 	__attribute__ ((format (printf, 2, 3)));
+ extern void Log_PrintData(LOGTYPE nType, const uint8_t* buf, size_t size);
+diff --git a/src/dma.c b/src/dma.c
+index 9205582..ea1ba58 100644
+--- a/src/dma.c
++++ b/src/dma.c
+@@ -30,6 +30,9 @@ const char Dma_fileid[] = "Previous dma.c";
+ 
+ #define LOG_DMA_LEVEL LOG_DEBUG
+ 
++/* previous-agent: this file's messages go to the DMA log, not the main log */
++#define Log_Printf Log_DmaPrintf
++
+ typedef enum {
+     CHANNEL_SCSI,       /* 0x00000010 */
+     CHANNEL_SOUNDOUT,   /* 0x00000040 */

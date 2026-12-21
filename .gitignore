@@ -1,0 +1,7 @@
+/SDL/
+/sdl-build/
+/sdl-install/
+/build/
+/disks/*.dd
+/disks/*.dd.md
+__pycache__/
